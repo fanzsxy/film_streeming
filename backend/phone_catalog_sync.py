@@ -286,12 +286,15 @@ def submit_catalog(payload: PhoneImport, x_filmstream_sync_key: str = Header(def
         if genres:
             item["genres"] = genres
             item["genre_data_source"] = "lk21_source"
-        result.append(enrich_with_tmdb(item))
+        result.append(item)
     if not result:
         raise HTTPException(422, "No valid catalog entries")
     known = known_source_identities(token)
     missing = [row for row in result
                if not any(key in known for key in identity_keys(row))]
+    # Spend TMDB requests only on genuinely new items, never on already-known
+    # titles encountered again after an LK21 domain rotation.
+    missing = [enrich_with_tmdb(row) for row in missing]
     if not missing:
         return {"status": "already_known", "submitted": 0,
                 "skipped": len(result), "pull_request_url": None}
