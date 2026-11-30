@@ -1,5 +1,6 @@
 """Import a user-reviewed FilmStream Android export into the main catalog."""
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -82,6 +83,19 @@ def main():
         if genres:
             item["genres"] = genres
             item["genre_data_source"] = "lk21_source"
+        # Only carry server-verified TMDB metadata from the reviewed import.
+        tmdb_id = row.get("tmdb_id")
+        expected_tmdb_type = "movie" if kind == "movie" else "tv"
+        if (isinstance(tmdb_id, int) and not isinstance(tmdb_id, bool)
+                and tmdb_id > 0
+                and row.get("tmdb_type") == expected_tmdb_type
+                and row.get("tmdb_match_status") == "matched"):
+            item["tmdb_id"] = tmdb_id
+            item["tmdb_type"] = expected_tmdb_type
+            poster_path = row.get("tmdb_poster_path")
+            if isinstance(poster_path, str) and re.fullmatch(
+                    r"/[A-Za-z0-9._/-]+", poster_path):
+                item["tmdb_poster_path"] = poster_path
         urls.add(urlkey)
         identities.add(identity)
         original.append(item)
