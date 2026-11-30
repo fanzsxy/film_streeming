@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "2 Weeks",
+      "year": 2013,
+      "url": "https://tv.lk21online.de/2-weeks-2013",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-2-weeks-2013-lk21.jpg",
+      "rating": 7.9,
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Tokyo Tower",
+      "year": 2007,
+      "url": "https://tv.lk21online.de/tokyo-tower-2007",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-tokyo-tower-2007-lk21.jpg",
+      "rating": 8.3,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "The Altruists",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/altruists-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-altruists-2026-lk21.jpg",
+      "rating": 6.5,
+      "genres": [
+        "Biography",
+        "Crime"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "The Story Untold",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/story-untold-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-story-untold-2026-lk21.jpg",
+      "rating": 9.0,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "The Melody of Love",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/melody-love-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-melody-love-2026-lk21.jpg",
+      "rating": 8.6,
+      "genres": [
+        "Drama",
+        "Fantasy"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Taming the Husband",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/taming-husband-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-taming-husband-2026-lk21.jpg",
+      "rating": 8.8,
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Lost10",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/lost10-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-lost10-2026-lk21.jpg",
+      "rating": 8.8,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Where the Sun Always Shines",
+      "year": 2025,
+      "url": "https://tv.lk21online.de/where-sun-always-shines-2025",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-where-sun-always-shines-2025-lk21.jpg",
+      "rating": 5.8,
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
