@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'filmstream_catalog.dart';
+import 'main.dart' show LocalCatalogMetadata;
 
 /// Build normalized titles once; typing only scans cached lowercase strings.
 /// Keep only the best seven entries, never sort the entire catalog per key.
@@ -156,18 +157,59 @@ class _FilmSearchSuggestionsState extends State<FilmSearchSuggestions> {
   }
 }
 
-class _SuggestionPoster extends StatelessWidget {
+class _SuggestionPoster extends StatefulWidget {
   final CatalogEntry entry;
   const _SuggestionPoster({required this.entry});
+  @override State<_SuggestionPoster> createState() => _SuggestionPosterState();
+}
+
+class _SuggestionPosterState extends State<_SuggestionPoster> {
+  late String _poster;
+  bool _resolving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SuggestionPoster old) {
+    super.didUpdateWidget(old);
+    // Suggestion rows are reused while typing, so follow the entry.
+    if (old.entry.url != widget.entry.url) _resolve();
+  }
+
+  /// Entry with a TMDB ID -> TMDB poster of that ID (no LK21 flash while it
+  /// loads). Entry without a TMDB ID -> LK21 poster. No title/year matching.
+  void _resolve() {
+    final entry = widget.entry;
+    _poster = preferredCatalogPoster(entry);
+    _resolving = LocalCatalogMetadata.needsTmdbLookup(entry);
+    if (!_resolving) return;
+    final url = entry.url;
+    void done(String poster) {
+      if (!mounted || widget.entry.url != url) return;
+      setState(() {
+        _poster = poster;
+        _resolving = false;
+      });
+    }
+    LocalCatalogMetadata.posterForEntry(entry)
+        .then(done)
+        .catchError((_) => done(preferredCatalogPoster(entry)));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final preferred=preferredCatalogPoster(entry);
-    final raw=preferred.startsWith('/')
-        ? 'https://image.tmdb.org/t/p/w92$preferred'
-        : preferred;
+    final raw = _poster.startsWith('/')
+        ? 'https://image.tmdb.org/t/p/w92$_poster'
+        : _poster;
     final uri = Uri.tryParse(raw);
-    final safe = uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+    final safe = !_resolving &&
+        uri != null &&
+        uri.scheme == 'https' &&
+        uri.host.isNotEmpty;
     return ClipRRect(
       borderRadius: BorderRadius.circular(5),
       child: SizedBox(

@@ -140,7 +140,7 @@ Future<void> openWatchDetail(BuildContext context, WatchEntry e) async {
   }
 }
 class HistoryPage extends StatelessWidget {const HistoryPage({super.key});
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Riwayat Tontonan')),body:ValueListenableBuilder<List<WatchEntry>>(valueListenable:WatchStore.entries,builder:(context,items,_)=>items.isEmpty?const Center(child:Text('Belum ada riwayat. Putar video di FilmStream untuk mulai menyimpan progres.',textAlign:TextAlign.center)):ListView.builder(itemCount:items.length,itemBuilder:(context,i){final e=items[i];return ListTile(leading:e.poster.isEmpty?const SizedBox(width:50,child:Icon(Icons.movie)):Image.network(filmstreamImageUrl(e.poster),width:50,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.movie)),title:Text(e.label,maxLines:2),subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e.completed?'Pernah menekan player':e.subtitle=='__webview__'?(e.durationMs>0?'Terakhir ${clock(e.positionMs)} / ${clock(e.durationMs)}':'Episode/film pernah dibuka'):'Terakhir ${clock(e.positionMs)} / ${clock(e.durationMs)}'),LinearProgressIndicator(value:e.progress),const SizedBox(height:4),Text(e.completed?'Putar ulang':e.subtitle=='__webview__'?(e.durationMs>0?'Buka kembali (progres tercatat)':'Buka kembali player'):'Lanjutkan menonton',style:const TextStyle(fontSize:12))]),onTap:()=>openWatchDetail(context,e),trailing:IconButton(tooltip:'Hapus riwayat',icon:const Icon(Icons.delete_outline),onPressed:()=>WatchStore.remove(e.key)));})));
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Riwayat Tontonan')),body:ValueListenableBuilder<List<WatchEntry>>(valueListenable:WatchStore.entries,builder:(context,items,_)=>items.isEmpty?const Center(child:Text('Belum ada riwayat. Putar video di FilmStream untuk mulai menyimpan progres.',textAlign:TextAlign.center)):ListView.builder(itemCount:items.length,itemBuilder:(context,i){final e=items[i];return ListTile(leading:SizedBox(width:50,child:WatchPoster(key:ValueKey('hist:${e.key}'),entry:e,width:50,placeholder:const Icon(Icons.movie))),title:Text(e.label,maxLines:2),subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e.completed?'Pernah menekan player':e.subtitle=='__webview__'?(e.durationMs>0?'Terakhir ${clock(e.positionMs)} / ${clock(e.durationMs)}':'Episode/film pernah dibuka'):'Terakhir ${clock(e.positionMs)} / ${clock(e.durationMs)}'),LinearProgressIndicator(value:e.progress),const SizedBox(height:4),Text(e.completed?'Putar ulang':e.subtitle=='__webview__'?(e.durationMs>0?'Buka kembali (progres tercatat)':'Buka kembali player'):'Lanjutkan menonton',style:const TextStyle(fontSize:12))]),onTap:()=>openWatchDetail(context,e),trailing:IconButton(tooltip:'Hapus riwayat',icon:const Icon(Icons.delete_outline),onPressed:()=>WatchStore.remove(e.key)));})));
 }
 class LocalCatalogMetadata {
   static final Map<String, Future<Movie?>> _results = {};
@@ -161,15 +161,6 @@ class LocalCatalogMetadata {
     if(x==y)return 1;
     final xs=x.split(' ').toSet(),ys=y.split(' ').toSet();
     return 2*xs.intersection(ys).length/(xs.length+ys.length);
-  }
-  static bool _matches(CatalogEntry e,Map<String,dynamic> d){
-    final date=(d['release_date']??d['first_air_date']??'').toString();
-    final year=date.length>=4?int.tryParse(date.substring(0,4)):null;
-    // Catalog contains a release year, not a verified month/day. Never
-    // invent a precise date or accept a different year for artwork matching.
-    if(year==null||year!=e.year)return false;
-    return _similarity(e.title,(d['title']??d['name']??'').toString())>=.86 ||
-      _similarity(e.title,(d['original_title']??d['original_name']??'').toString())>=.86;
   }
   static Movie _withCollectedMetadata(CatalogEntry entry, Map<String,dynamic> base) {
     final data=Map<String,dynamic>.from(base);
@@ -271,55 +262,104 @@ class LocalCatalogMetadata {
       _results.remove(_results.keys.first);
     }
     return _results.putIfAbsent(entry.url, () async {
-        // Offline verified mapping: avoid search request for every catalog item.
-        if (entry.tmdbId != null) {
-          // A catalog TMDB ID alone has no artwork. Fetch its real poster first
-          // instead of displaying the catalog fallback unconditionally.
+        // Poster policy (no title/year matching anywhere):
+        //  - catalog entry has a TMDB ID  -> show that TMDB ID's poster as is.
+        //  - catalog entry has no TMDB ID -> show the LK21 poster.
+        final tmdbId = entry.tmdbId;
+        if (tmdbId != null) {
           try {
             final detail = await Tmdb.get(
-              '${entry.type == 'tv' ? 'tv' : 'movie'}/${entry.tmdbId}');
-            if (detail['id'] == entry.tmdbId && _matches(entry, detail)) {
+              '${entry.type == 'tv' ? 'tv' : 'movie'}/$tmdbId');
+            if (detail['id'] == tmdbId) {
               final movie = _withCollectedMetadata(entry, detail);
               _sourceByTmdb[_key(movie.type, movie.id)] = movie.sourceUrl;
               return movie;
             }
           } catch (_) {
-            // Offline/API failure: retained catalog poster is safe fallback.
+            // Offline/API failure: fall through to the catalog poster.
           }
-          final movie = _withCollectedMetadata(entry, {'id': entry.tmdbId});
+          final movie = _withCollectedMetadata(entry, {'id': tmdbId});
           _sourceByTmdb[_key(movie.type, movie.id)] = movie.sourceUrl;
           return movie;
         }
-        if (entry.year <= 0) return null;
-        try {
-          final response = await Tmdb.get(entry.type == 'tv' ? 'search/tv' : 'search/movie',
-              {'query': entry.title, 'include_adult': 'false'});
-          final matches = <Map<String, dynamic>>[];
-          for (final item in (response['results'] as List? ?? const [])) {
-            if (item is! Map) continue;
-            final data = Map<String, dynamic>.from(item);
-            final title = (data['title'] ?? data['name'] ?? '').toString();
-            final original = (data['original_title'] ?? data['original_name'] ?? '').toString();
-            final date = (data['release_date'] ?? data['first_air_date'] ?? '').toString();
-            if (!_matches(entry,data)) continue;
-            if (data['id'] is num) matches.add(data);
-          }
-          if (matches.length != 1) {
-            return _withCollectedMetadata(entry, {'id': -_stableId(entry.url)});
-          }
-          final data = matches.single;
-          // The crawler owns title, type, release year, and source URL.
-          data['title'] = entry.title;
-          data['name'] = entry.title;
-          data['media_type'] = entry.type;
-          data['source_url'] = entry.url;
-          final movie = _withCollectedMetadata(entry,data);
-          _sourceByTmdb[_key(movie.type, movie.id)] = movie.sourceUrl;
-          return movie;
-        } catch (_) {
-          return _withCollectedMetadata(entry, {'id': -_stableId(entry.url)});
-        }
+        // No TMDB ID: never search TMDB by title. LK21 poster is used.
+        final movie = _withCollectedMetadata(
+          entry, {'id': -_stableId(entry.url)});
+        _sourceByTmdb[_key(movie.type, movie.id)] = movie.sourceUrl;
+        return movie;
       });
+  }
+  // ---- Poster for items saved earlier (Favorit, Riwayat, saran pencarian) ----
+  // Same policy as the grids: catalog entry has a TMDB ID -> TMDB poster of
+  // that ID; no TMDB ID -> LK21 poster. Never matched by title or year.
+  static List<CatalogEntry>? _indexedSource;
+  static Map<String,CatalogEntry> _storedIndex=const {};
+  static String _pathOf(String url){
+    final uri=Uri.tryParse(url);
+    return uri==null||uri.path.isEmpty?url:uri.path;
+  }
+  static Future<Map<String,CatalogEntry>> _catalogIndex() async {
+    final entries=await FilmStreamCatalog.load();
+    if(!identical(entries,_indexedSource)){
+      final index=<String,CatalogEntry>{};
+      for(final e in entries){
+        // Path only, so a rotated source domain still finds the entry.
+        index.putIfAbsent('url:${e.type}:${_pathOf(e.url)}',()=>e);
+        final id=e.tmdbId;
+        if(id!=null) index.putIfAbsent('tmdb:${e.type}:$id',()=>e);
+      }
+      _storedIndex=index;
+      _indexedSource=entries;
+    }
+    return _storedIndex;
+  }
+  static Future<CatalogEntry?> _storedEntry({
+    String sourceUrl='',required String type,int tmdbId=0}) async {
+    final index=await _catalogIndex();
+    if(sourceUrl.isNotEmpty){
+      final byUrl=index['url:$type:${_pathOf(sourceUrl)}'];
+      if(byUrl!=null) return byUrl;
+    }
+    return tmdbId>0?index['tmdb:$type:$tmdbId']:null;
+  }
+  static Future<String> _posterOf(CatalogEntry entry,String fallback) async {
+    final movie=await _lookupPoster(entry);
+    final poster=movie?.poster??'';
+    return poster.isNotEmpty?poster:fallback;
+  }
+  /// Poster for a Favorit/Riwayat item. Returns [stored] when it is already
+  /// TMDB artwork or the title is not in the catalog.
+  static Future<String> posterForStored({
+    String sourceUrl='',required String type,int tmdbId=0,
+    required String stored}) async {
+    if(CatalogPosterDisplay.isTmdbArtwork(stored)) return stored;
+    final entry=await _storedEntry(
+      sourceUrl:sourceUrl,type:type,tmdbId:tmdbId);
+    if(entry==null) return stored;
+    return _posterOf(entry,stored);
+  }
+  /// Poster for a search suggestion row.
+  static Future<String> posterForEntry(CatalogEntry entry) {
+    final stored=preferredCatalogPoster(entry);
+    if(!needsTmdbLookup(entry)) return Future<String>.value(stored);
+    return _posterOf(entry,stored);
+  }
+  /// True when the entry has a TMDB ID but no TMDB poster path yet.
+  static bool needsTmdbLookup(CatalogEntry entry)=>
+    CatalogPosterDisplay.waitsForVerifiedTmdb(
+      poster:preferredCatalogPoster(entry),tmdbId:entry.tmdbId);
+  /// Lets [CatalogPosterTile] resolve a saved Movie (Favorit) like a grid item.
+  static Future<void> registerForTile(Movie movie) async {
+    if(movie.sourceUrl.isEmpty ||
+        CatalogPosterDisplay.isTmdbArtwork(movie.poster) ||
+        _pagePosterEntries.containsKey(movie.sourceUrl)) return;
+    final entry=await _storedEntry(
+      sourceUrl:movie.sourceUrl,type:movie.type);
+    if(entry==null) return;
+    _pagePosterEntries[movie.sourceUrl]=entry;
+    if(_pagePosterEntries.length>320){
+      _pagePosterEntries.remove(_pagePosterEntries.keys.first);
+    }
   }
   // Compact persistent index. Cache only filter metadata, never huge TMDB detail responses.
   static const _filterIndexKey='tmdb_filter_index_v2';
@@ -899,7 +939,7 @@ class _HomePageState extends State<HomePage> {
     setState(()=>catalogRefresh++);
   }}),if(tab!=4)Padding(padding:const EdgeInsets.fromLTRB(14,8,14,8),child:TextField(controller:search,focusNode:searchFocus,decoration:InputDecoration(prefixIcon:const Icon(FilmStreamIcons.search),hintText:'Cari film atau series...',suffixIcon:ValueListenableBuilder<TextEditingValue>(valueListenable:search,builder:(context,value,_)=>value.text.isEmpty?const SizedBox.shrink():IconButton(icon:const Icon(FilmStreamIcons.clear),onPressed:(){debounce?.cancel();suggestionDebounce?.cancel();search.clear();setState((){query='';suggestionText='';});})),filled:true,fillColor:const Color(0xff20252e),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:const BorderSide(color:Color(0xffe5aa55),width:1.4))),onChanged:(v){debounce?.cancel();suggestionDebounce?.cancel();
  suggestionDebounce=Timer(const Duration(milliseconds:180),(){if(mounted)setState(()=>suggestionText=v.trim());});
- debounce=Timer(const Duration(milliseconds:350),(){if(mounted)setState(()=>query=v.trim());});})),if(tab!=4)AnimatedBuilder(animation:Listenable.merge([search,searchFocus]),builder:(context,_)=>!searchFocus.hasFocus || suggestionText.isEmpty || suggestionText!=search.text.trim()?const SizedBox.shrink():FilmSearchSuggestions(key:ValueKey('suggestions:$catalogRefresh'),text:suggestionText,onSelected:selectSearchSuggestion)),Expanded(child:query.isNotEmpty?PagedGrid(key:ValueKey('search:$query:$catalogRefresh'),title:'Hasil pencarian: $query',endpoint:'search/multi',params:{'query':query,'include_adult':'false'},type:'movie',onTap:open):switch(tab){0=>ListView(key:const PageStorageKey('home-feed'),controller:homeScroll,children:[CinemaHero(key:ValueKey('hero:$catalogRefresh'),onTap:open),CinemaGenres(key:ValueKey('cinema-genres:$catalogRefresh'),onSelect:(id){setState((){tab=3;genre='$id';query='';search.clear();});}),const LastWatchedRail(),const Padding(padding:EdgeInsets.fromLTRB(16,24,16,2),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('JELAJAHI KOLEKSI',style:TextStyle(fontSize:11,letterSpacing:2,color:Color(0xffe5aa55),fontWeight:FontWeight.w800)),SizedBox(height:7),Text('Pilihan untuk kamu',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800))])),MovieRail(key:ValueKey('rail-trending:$catalogRefresh'),title:'Sedang Trending',endpoint:'trending/all/week',type:'movie',onTap:open,onSeeAll:()=>openCollection('Sedang Trending','trending/all/week','movie')),MovieRail(key:ValueKey('rail-film-pop:$catalogRefresh'),title:'Film Populer',endpoint:'movie/popular',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Populer','movie/popular','movie')),MovieRail(key:ValueKey('rail-series-pop:$catalogRefresh'),title:'Series Populer',endpoint:'tv/popular',type:'tv',onTap:open,onSeeAll:()=>openCollection('Series Populer','tv/popular','tv')),MovieRail(key:ValueKey('rail-film-top:$catalogRefresh'),title:'Film Rating Tinggi',endpoint:'movie/top_rated',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Rating Tinggi','movie/top_rated','movie')),MovieRail(key:ValueKey('rail-series-top:$catalogRefresh'),title:'Series Rating Tinggi',endpoint:'tv/top_rated',type:'tv',onTap:open,onSeeAll:()=>openCollection('Series Rating Tinggi','tv/top_rated','tv')),ValueListenableBuilder<List<WatchEntry>>(valueListenable:WatchStore.entries,builder:(context,history,_)=>MovieRail(key:ValueKey('rail-home-recommend:$catalogRefresh'),title:'Rekomendasi Untukmu',endpoint:'home/recommended',type:'movie',onTap:open,onSeeAll:()=>openCollection('Rekomendasi Untukmu','home/recommended','movie'))),MovieRail(key:ValueKey('rail-home-latest:$catalogRefresh'),title:'Film Terbaru',endpoint:'home/latest',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Terbaru','home/latest','movie')),MovieRail(key:ValueKey('rail-home-family:$catalogRefresh'),title:'Nobar Sekeluarga',endpoint:'home/family',type:'movie',onTap:open,onSeeAll:()=>openCollection('Nobar Sekeluarga','home/family','movie')),MovieRail(key:ValueKey('rail-movie-week:$catalogRefresh'),title:'Film Trending Minggu Ini',endpoint:'trending/movie/week',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Trending Minggu Ini','trending/movie/week','movie')),MovieRail(key:ValueKey('rail-tv-week:$catalogRefresh'),title:'Series Trending Minggu Ini',endpoint:'trending/tv/week',type:'tv',onTap:open,onSeeAll:()=>openCollection('Series Trending Minggu Ini','trending/tv/week','tv')),const SizedBox(height:16)]),1=>PagedGrid(key:ValueKey('film:$catalogRefresh'),title:'Semua Film',endpoint:'catalog/movie',type:'movie',onTap:open),2=>PagedGrid(key:ValueKey('tv:$catalogRefresh'),title:'Semua Series',endpoint:'catalog/tv',type:'tv',onTap:open),3=>FilmstreamFilter(key:ValueKey('filter:$catalogRefresh'),initialGenre:genre,onTap:open),_=>favorites.isEmpty?const Center(child:Text('Belum ada favorit. Simpan dari halaman detail.')):GridView.builder(padding:const EdgeInsets.all(12),gridDelegate:filmstreamGridDelegate(context),itemCount:favorites.length,itemBuilder:(context,i)=>MovieTile(movie:favorites.values.elementAt(i),onTap:open))})])));
+ debounce=Timer(const Duration(milliseconds:350),(){if(mounted)setState(()=>query=v.trim());});})),if(tab!=4)AnimatedBuilder(animation:Listenable.merge([search,searchFocus]),builder:(context,_)=>!searchFocus.hasFocus || suggestionText.isEmpty || suggestionText!=search.text.trim()?const SizedBox.shrink():FilmSearchSuggestions(key:ValueKey('suggestions:$catalogRefresh'),text:suggestionText,onSelected:selectSearchSuggestion)),Expanded(child:query.isNotEmpty?PagedGrid(key:ValueKey('search:$query:$catalogRefresh'),title:'Hasil pencarian: $query',endpoint:'search/multi',params:{'query':query,'include_adult':'false'},type:'movie',onTap:open):switch(tab){0=>ListView(key:const PageStorageKey('home-feed'),controller:homeScroll,children:[CinemaHero(key:ValueKey('hero:$catalogRefresh'),onTap:open),CinemaGenres(key:ValueKey('cinema-genres:$catalogRefresh'),onSelect:(id){setState((){tab=3;genre='$id';query='';search.clear();});}),const LastWatchedRail(),const Padding(padding:EdgeInsets.fromLTRB(16,24,16,2),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('JELAJAHI KOLEKSI',style:TextStyle(fontSize:11,letterSpacing:2,color:Color(0xffe5aa55),fontWeight:FontWeight.w800)),SizedBox(height:7),Text('Pilihan untuk kamu',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800))])),MovieRail(key:ValueKey('rail-trending:$catalogRefresh'),title:'Sedang Trending',endpoint:'trending/all/week',type:'movie',onTap:open,onSeeAll:()=>openCollection('Sedang Trending','trending/all/week','movie')),MovieRail(key:ValueKey('rail-film-pop:$catalogRefresh'),title:'Film Populer',endpoint:'movie/popular',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Populer','movie/popular','movie')),MovieRail(key:ValueKey('rail-series-pop:$catalogRefresh'),title:'Series Populer',endpoint:'tv/popular',type:'tv',onTap:open,onSeeAll:()=>openCollection('Series Populer','tv/popular','tv')),MovieRail(key:ValueKey('rail-film-top:$catalogRefresh'),title:'Film Rating Tinggi',endpoint:'movie/top_rated',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Rating Tinggi','movie/top_rated','movie')),MovieRail(key:ValueKey('rail-series-top:$catalogRefresh'),title:'Series Rating Tinggi',endpoint:'tv/top_rated',type:'tv',onTap:open,onSeeAll:()=>openCollection('Series Rating Tinggi','tv/top_rated','tv')),ValueListenableBuilder<List<WatchEntry>>(valueListenable:WatchStore.entries,builder:(context,history,_)=>MovieRail(key:ValueKey('rail-home-recommend:$catalogRefresh'),title:'Rekomendasi Untukmu',endpoint:'home/recommended',type:'movie',onTap:open,onSeeAll:()=>openCollection('Rekomendasi Untukmu','home/recommended','movie'))),MovieRail(key:ValueKey('rail-home-latest:$catalogRefresh'),title:'Film Terbaru',endpoint:'home/latest',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Terbaru','home/latest','movie')),MovieRail(key:ValueKey('rail-home-family:$catalogRefresh'),title:'Nobar Sekeluarga',endpoint:'home/family',type:'movie',onTap:open,onSeeAll:()=>openCollection('Nobar Sekeluarga','home/family','movie')),MovieRail(key:ValueKey('rail-movie-week:$catalogRefresh'),title:'Film Trending Minggu Ini',endpoint:'trending/movie/week',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Trending Minggu Ini','trending/movie/week','movie')),MovieRail(key:ValueKey('rail-tv-week:$catalogRefresh'),title:'Series Trending Minggu Ini',endpoint:'trending/tv/week',type:'tv',onTap:open,onSeeAll:()=>openCollection('Series Trending Minggu Ini','trending/tv/week','tv')),const SizedBox(height:16)]),1=>PagedGrid(key:ValueKey('film:$catalogRefresh'),title:'Semua Film',endpoint:'catalog/movie',type:'movie',onTap:open),2=>PagedGrid(key:ValueKey('tv:$catalogRefresh'),title:'Semua Series',endpoint:'catalog/tv',type:'tv',onTap:open),3=>FilmstreamFilter(key:ValueKey('filter:$catalogRefresh'),initialGenre:genre,onTap:open),_=>favorites.isEmpty?const Center(child:Text('Belum ada favorit. Simpan dari halaman detail.')):GridView.builder(padding:const EdgeInsets.all(12),gridDelegate:filmstreamGridDelegate(context),itemCount:favorites.length,itemBuilder:(context,i){final fav=favorites.values.elementAt(i);return FavoritePosterTile(key:ValueKey('fav:${fav.type}:${fav.id}'),movie:fav,onTap:open);})})])));
 }
 // Cinema Booking-inspired layout using FilmStream's own TMDB data and widgets.
 
@@ -1328,6 +1368,71 @@ class _CatalogPosterTileState extends State<CatalogPosterTile> {
     });
 }
 
+/// Favorit uses the same poster policy as Film/Series/Filter/Pencarian.
+class FavoritePosterTile extends StatefulWidget {
+  final Movie movie;
+  final ValueChanged<Movie> onTap;
+  const FavoritePosterTile({super.key,required this.movie,required this.onTap});
+  @override State<FavoritePosterTile> createState()=>_FavoritePosterTileState();
+}
+class _FavoritePosterTileState extends State<FavoritePosterTile> {
+  bool _ready=false;
+  @override void initState(){
+    super.initState();
+    LocalCatalogMetadata.registerForTile(widget.movie)
+      .catchError((_){})
+      .whenComplete((){if(mounted)setState(()=>_ready=true);});
+  }
+  @override Widget build(BuildContext context)=>_ready
+    ?CatalogPosterTile(movie:widget.movie,onTap:widget.onTap)
+    // No LK21 flash while the catalog entry is being looked up.
+    :MovieTile(movie:widget.movie,onTap:widget.onTap,
+        showPoster:CatalogPosterDisplay.isTmdbArtwork(widget.movie.poster));
+}
+
+/// Poster for Riwayat / Terakhir Ditonton. Items with a catalog TMDB ID show
+/// the TMDB poster; others keep the stored (LK21) poster.
+class WatchPoster extends StatefulWidget {
+  final WatchEntry entry;
+  final double? width,height;
+  final Widget placeholder;
+  const WatchPoster({super.key,required this.entry,required this.placeholder,
+    this.width,this.height});
+  @override State<WatchPoster> createState()=>_WatchPosterState();
+}
+class _WatchPosterState extends State<WatchPoster> {
+  late String _poster;
+  bool _resolving=false;
+  @override void initState(){super.initState();_resolve();}
+  @override void didUpdateWidget(covariant WatchPoster old){
+    super.didUpdateWidget(old);
+    if(old.entry.key!=widget.entry.key||old.entry.poster!=widget.entry.poster){
+      _resolve();
+    }
+  }
+  void _resolve(){
+    final e=widget.entry;
+    _poster=e.poster;
+    _resolving=e.tmdbId>0 && !CatalogPosterDisplay.isTmdbArtwork(e.poster);
+    if(!_resolving) return;
+    final key=e.key;
+    void done(String poster){
+      if(!mounted||widget.entry.key!=key) return;
+      setState((){_poster=poster;_resolving=false;});
+    }
+    LocalCatalogMetadata.posterForStored(
+      type:e.type,tmdbId:e.tmdbId,stored:e.poster)
+      .then(done).catchError((_){done(e.poster);});
+  }
+  @override Widget build(BuildContext context){
+    if(_resolving||_poster.isEmpty) return widget.placeholder;
+    return Image.network(filmstreamImageUrl(_poster),
+      width:widget.width,height:widget.height,fit:BoxFit.cover,
+      gaplessPlayback:true,
+      errorBuilder:(_,__,___)=>widget.placeholder);
+  }
+}
+
 class MovieTile extends StatelessWidget {
  final Movie movie;
  final String? fallbackPoster;
@@ -1466,7 +1571,7 @@ class LastWatchedRail extends StatelessWidget {
      SizedBox(height:187,child:ListView.separated(key:const PageStorageKey('last-watched-rail'),scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:16),itemCount:recent.length,separatorBuilder:(_,__)=>const SizedBox(width:12),itemBuilder:(context,i){
        final e=recent[i];return SizedBox(width:176,child:InkWell(borderRadius:BorderRadius.circular(12),onTap:()=>_open(context,e),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
          ClipRRect(borderRadius:BorderRadius.circular(10),child:Stack(children:[
-           SizedBox(height:106,width:176,child:e.poster.isEmpty?const ColoredBox(color:Color(0xff303038),child:Icon(Icons.play_circle_outline)):Image.network(filmstreamImageUrl(e.poster),fit:BoxFit.cover,gaplessPlayback:true,errorBuilder:(_,__,___)=>const ColoredBox(color:Color(0xff303038),child:Icon(Icons.movie)))),
+           SizedBox(height:106,width:176,child:WatchPoster(key:ValueKey('rail:${e.key}'),entry:e,placeholder:const ColoredBox(color:Color(0xff303038),child:Center(child:Icon(Icons.movie))))),
            Positioned(left:7,bottom:9,child:Container(padding:const EdgeInsets.symmetric(horizontal:5,vertical:3),color:Colors.black54,child:Text(e.type=='tv'?'S${e.season} · Eps ${e.episode}':'Film',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:12)))),
            Positioned(left:0,right:0,bottom:0,child:LinearProgressIndicator(minHeight:4,value:e.progress,backgroundColor:Colors.white24,color:const Color(0xffe64653))),
          ])),const SizedBox(height:7),Text(e.title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:13,fontWeight:FontWeight.w600))

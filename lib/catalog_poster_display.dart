@@ -1,5 +1,5 @@
-/// Controls how catalog artwork is presented while an already-known TMDB ID
-/// is being resolved. No scraping or title/year matching is performed here.
+/// Poster policy: if the catalog entry has a TMDB ID, show that ID's TMDB
+/// poster directly; otherwise show the LK21 poster. No title/year matching.
 class CatalogPosterDisplay {
   CatalogPosterDisplay._();
 
