@@ -5,6 +5,7 @@ import json
 import os
 import re
 import logging
+import unicodedata
 from datetime import datetime, timezone
 from uuid import uuid4
 from urllib.parse import urlparse
@@ -62,6 +63,91 @@ def github(method, path, token, **kwargs):
         logger.error("Catalog GitHub operation failed: %s %s status=%s", method, path.split("?")[0], response.status_code)
         raise HTTPException(502, f"GitHub catalog operation failed: HTTP {response.status_code}")
     return response.json()
+
+
+def catalog_title_identity(row):
+    """Stable cross-domain identity: content type + year + normalized title."""
+    kind = row.get("type")
+    if kind == "tv":
+        kind = "series"
+    if kind not in HOSTS:
+        return None
+    title = unicodedata.normalize("NFKD", str(row.get("title") or ""))
+    title = "".join(ch for ch in title if not unicodedata.combining(ch))
+    title = re.sub(r"[^a-z0-9]+", "", title.casefold())
+    try:
+        year = int(row.get("year"))
+    except (TypeError, ValueError):
+        return None
+    if not title or not 1900 <= year <= datetime.now(timezone.utc).year + 2:
+        return None
+    return ("title", kind, year, title)
+
+
+def identity_keys(row):
+    """Use title identity across domain changes, with source path as fallback."""
+    keys = []
+    title_key = catalog_title_identity(row)
+    source_key = source_identity(row)
+    if title_key:
+        keys.append(title_key)
+    if source_key:
+        keys.append(source_key)
+    return keys
+
+
+def tmdb_title(value):
+    value = unicodedata.normalize("NFKD", str(value or ""))
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "", value.casefold())
+
+
+def enrich_with_tmdb(item):
+    """Attach an ID only for one unambiguous exact title + exact year result."""
+    token = os.environ.get("TMDB_TOKEN", "").strip()
+    if not token:
+        return item
+    endpoint = "search/movie" if item["type"] == "movie" else "search/tv"
+    year_field = "year" if item["type"] == "movie" else "first_air_date_year"
+    try:
+        response = requests.get(
+            "https://api.themoviedb.org/3/" + endpoint,
+            params={"query": item["title"], year_field: item["year"],
+                    "include_adult": "false", "language": "en-US"},
+            headers={"Authorization": "Bearer " + token,
+                     "Accept": "application/json"},
+            timeout=12,
+        )
+        if not response.ok:
+            logger.warning("TMDB lookup skipped: HTTP %s", response.status_code)
+            return item
+        results = response.json().get("results", [])
+        wanted = tmdb_title(item["title"])
+        matches = []
+        for candidate in results:
+            titles = (candidate.get("title"), candidate.get("original_title"),
+                      candidate.get("name"), candidate.get("original_name"))
+            if wanted not in {tmdb_title(value) for value in titles if value}:
+                continue
+            date = candidate.get("release_date") or candidate.get("first_air_date") or ""
+            if date[:4] != str(item["year"]):
+                continue
+            if isinstance(candidate.get("id"), int) and candidate["id"] > 0:
+                matches.append(candidate)
+        if len(matches) != 1:
+            item["tmdb_match_status"] = "unmatched" if not matches else "ambiguous"
+            return item
+        match = matches[0]
+        item["tmdb_id"] = match["id"]
+        item["tmdb_type"] = "movie" if item["type"] == "movie" else "tv"
+        poster = match.get("poster_path")
+        if isinstance(poster, str) and re.fullmatch(r"/[A-Za-z0-9._/-]+", poster):
+            item["tmdb_poster_path"] = poster
+        item["tmdb_match_status"] = "matched"
+    except (requests.RequestException, ValueError, TypeError, KeyError) as error:
+        logger.warning("TMDB lookup unavailable; import continues without ID: %s",
+                       type(error).__name__)
+    return item
 
 
 def source_identity(row):
@@ -142,6 +228,7 @@ def known_source_identities(token):
                     key = source_identity(row)
                     if key:
                         seen.add(key)
+                    seen.update(identity_keys(row))
         if len(prs) < 100:
             break
     else:
@@ -177,11 +264,11 @@ def submit_catalog(payload: PhoneImport, x_filmstream_sync_key: str = Header(def
             or parsed.username or parsed.password or parsed.query or parsed.fragment
             or parsed.params or not parsed.path.startswith("/")):
             continue
-        key = source_identity({"type": kind, "url": url})
-        if key is None or key in used:
-            continue
-        used.add(key)
         item = {"title": title, "year": year, "url": url, "type": kind}
+        keys = identity_keys(item)
+        if not keys or any(key in used for key in keys):
+            continue
+        used.update(keys)
         poster = str(row.get("poster_url") or "")
         try:
             img = urlparse(poster) if len(poster) <= 900 else urlparse("")
@@ -199,11 +286,12 @@ def submit_catalog(payload: PhoneImport, x_filmstream_sync_key: str = Header(def
         if genres:
             item["genres"] = genres
             item["genre_data_source"] = "lk21_source"
-        result.append(item)
+        result.append(enrich_with_tmdb(item))
     if not result:
         raise HTTPException(422, "No valid catalog entries")
     known = known_source_identities(token)
-    missing = [row for row in result if source_identity(row) not in known]
+    missing = [row for row in result
+               if not any(key in known for key in identity_keys(row))]
     if not missing:
         return {"status": "already_known", "submitted": 0,
                 "skipped": len(result), "pull_request_url": None}
