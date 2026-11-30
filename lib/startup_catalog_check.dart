@@ -45,8 +45,12 @@ class _StartupCatalogCheckState extends State<StartupCatalogCheck> {
     'movie': '/latest',
     'series': '/latest-series',
   };
-  static const listingPages = 2;
-  static const newItemsPerKind = 10;
+  // Each launch checks the newest pages plus a small rotating deep-scan
+  // window. This gradually covers the listing without a long startup scan.
+  static const newestPagesPerScan = 2;
+  static const deepPagesPerScan = 3;
+  static const maxNewItemsPerKind = 50;
+  static const deepPageCursorKey = 'filmstream_auto_scan_deep_cursor_v1';
   static const maxDetailPerKind = 10;
   static const pageTimeout = Duration(seconds: 32);
   static const betweenDetails = Duration(seconds: 2);
@@ -468,24 +472,53 @@ class _StartupCatalogCheckState extends State<StartupCatalogCheck> {
           ' terbaru LK21...');
       var available = 0;
       final candidates = <Map<String, dynamic>>[];
-      for (var p=1; p<=listingPages; p++) {
+      final cursorData = CatalogScanHelpers.decoded(
+          prefs.getString(deepPageCursorKey) ?? '{}');
+      final cursors = <String, int>{
+        if (cursorData is Map)
+          for (final entry in cursorData.entries)
+            if (entry.value is int && entry.value >= 3)
+              entry.key.toString(): entry.value as int,
+      };
+      // Always refresh the newest pages, then inspect a rotating window of
+      // older pages. A launch is bounded to five pages per content type.
+      final pages = <int>[
+        for (var page = 1; page <= newestPagesPerScan; page++) page,
+      ];
+      var deepPage = cursors[kind] ?? 3;
+      for (var i = 0; i < deepPagesPerScan; i++) {
+        pages.add(deepPage + i);
+      }
+      var nextDeepPage = deepPage + deepPagesPerScan;
+      for (var i = 0; i < pages.length; i++) {
         if (!mounted) break;
-        final rows = await _listPage(kind,p);
+        final pageNumber = pages[i];
+        final rows = await _listPage(kind, pageNumber);
         if (rows == null) {
+          // A missing page after the newest window means the listing ended.
+          // A failed newest page means access/network trouble; keep cursor.
+          if (i >= newestPagesPerScan) {
+            nextDeepPage = 3;
+            break;
+          }
           await _log('Scan ' + kind +
               ': daftar tidak tersedia atau akses dibatasi.');
           break;
         }
         available++;
         candidates.addAll(rows);
-        if(p<listingPages) await Future<void>.delayed(betweenDetails);
+        if (i + 1 < pages.length) {
+          await Future<void>.delayed(betweenDetails);
+        }
       }
+      cursors[kind] = nextDeepPage;
+      await prefs.setString(deepPageCursorKey, jsonEncode(cursors));
       if(available==0) {
         unavailableKinds++;
         continue;
       }
       final fresh = CatalogScanHelpers.onlyNew(
-        known,candidates,limit:newItemsPerKind,
+        known,candidates,limit:maxNewItemsPerKind,
       );
       if(fresh.isEmpty) {
         await _log('Scan ' + kind + ': tidak ada judul baru.');
