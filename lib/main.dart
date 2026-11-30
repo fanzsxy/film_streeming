@@ -265,61 +265,32 @@ class LocalCatalogMetadata {
   }
 
   static Future<Movie?> enrich(CatalogEntry entry) {
-    // Bound the in-memory TMDB resolver cache; do not retain thousands of
-    // futures indefinitely after prolonged browsing/searching.
+    // Poster selection is ID-driven only. Never search TMDB by catalog title
+    // or validate an already-recorded TMDB ID against title/year.
     if (_results.length >= 500 && !_results.containsKey(entry.url)) {
       _results.remove(_results.keys.first);
     }
     return _results.putIfAbsent(entry.url, () async {
-        // Offline verified mapping: avoid search request for every catalog item.
-        if (entry.tmdbId != null) {
-          // A catalog TMDB ID alone has no artwork. Fetch its real poster first
-          // instead of displaying the catalog fallback unconditionally.
-          try {
-            final detail = await Tmdb.get(
-              '${entry.type == 'tv' ? 'tv' : 'movie'}/${entry.tmdbId}');
-            if (detail['id'] == entry.tmdbId && _matches(entry, detail)) {
-              final movie = _withCollectedMetadata(entry, detail);
-              _sourceByTmdb[_key(movie.type, movie.id)] = movie.sourceUrl;
-              return movie;
-            }
-          } catch (_) {
-            // Offline/API failure: retained catalog poster is safe fallback.
-          }
-          final movie = _withCollectedMetadata(entry, {'id': entry.tmdbId});
-          _sourceByTmdb[_key(movie.type, movie.id)] = movie.sourceUrl;
-          return movie;
-        }
-        if (entry.year <= 0) return null;
+      if (entry.tmdbId != null) {
         try {
-          final response = await Tmdb.get(entry.type == 'tv' ? 'search/tv' : 'search/movie',
-              {'query': entry.title, 'include_adult': 'false'});
-          final matches = <Map<String, dynamic>>[];
-          for (final item in (response['results'] as List? ?? const [])) {
-            if (item is! Map) continue;
-            final data = Map<String, dynamic>.from(item);
-            final title = (data['title'] ?? data['name'] ?? '').toString();
-            final original = (data['original_title'] ?? data['original_name'] ?? '').toString();
-            final date = (data['release_date'] ?? data['first_air_date'] ?? '').toString();
-            if (!_matches(entry,data)) continue;
-            if (data['id'] is num) matches.add(data);
+          final detail = await Tmdb.get(
+            '${entry.type == 'tv' ? 'tv' : 'movie'}/${entry.tmdbId}');
+          if (detail['id'] == entry.tmdbId) {
+            final movie = _withCollectedMetadata(entry, detail);
+            _sourceByTmdb[_key(movie.type, movie.id)] = movie.sourceUrl;
+            return movie;
           }
-          if (matches.length != 1) {
-            return _withCollectedMetadata(entry, {'id': -_stableId(entry.url)});
-          }
-          final data = matches.single;
-          // The crawler owns title, type, release year, and source URL.
-          data['title'] = entry.title;
-          data['name'] = entry.title;
-          data['media_type'] = entry.type;
-          data['source_url'] = entry.url;
-          final movie = _withCollectedMetadata(entry,data);
-          _sourceByTmdb[_key(movie.type, movie.id)] = movie.sourceUrl;
-          return movie;
         } catch (_) {
-          return _withCollectedMetadata(entry, {'id': -_stableId(entry.url)});
+          // Keep the catalog's stored TMDB poster path, or LK21 poster
+          // fallback, when TMDB is unavailable.
         }
+      }
+      final movie = _withCollectedMetadata(entry, {
+        'id': entry.tmdbId ?? -_stableId(entry.url),
       });
+      _sourceByTmdb[_key(movie.type, movie.id)] = movie.sourceUrl;
+      return movie;
+    });
   }
   // Compact persistent index. Cache only filter metadata, never huge TMDB detail responses.
   static const _filterIndexKey='tmdb_filter_index_v2';
