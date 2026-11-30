@@ -22,6 +22,11 @@ The GitHub credential belongs only in server-side Vercel environment variables:
 - `FILMSTREAM_GITHUB_TOKEN`: fine-grained GitHub credential restricted to
   `fanzsxy/film_streeming`, with **Contents (read/write)** and
   **Pull requests (read/write)**. Keep it out of logs and version control.
+- `TMDB_TOKEN`: optional TMDB v4 Read Access Token used by the backend
+  to search new scanned titles. The server attaches a TMDB ID only when exactly
+  one result has the same normalized title and exact release year. Missing,
+  ambiguous, or unavailable matches remain without an ID and can be retried
+  by a later scan. Never put this token in the APK or commit it.
 - `FILMSTREAM_SYNC_KEY`: server-side API submission key; set the same value
   as a **GitHub Actions repository secret** named `FILMSTREAM_SYNC_KEY`.
   The existing `.github/workflows/build-apk.yml` passes that value to Flutter
@@ -37,7 +42,9 @@ The GitHub credential belongs only in server-side Vercel environment variables:
    listing cards and genre tags; it stores additions immediately on-device.
 2. If the backend is configured and online, the app sends the queued additions
    to `/catalog/submit`. The server validates source URLs and genre labels
-   and checks the **main catalog and open submissions** for duplicates.
+   and checks the **main catalog and open submissions** for duplicates using
+   normalized title + year + content type (so a changed source domain does not
+   create a second catalog entry), with source URL identity as an additional key.
 3. A GitHub PR named `Review N scanned FilmStream catalog titles` is
    created on an `automation/phone-catalog-*` branch. Review and **merge**
    that PR. It contains a `crawler/imports/phone_*.json` file, not a direct
