@@ -640624,7 +640624,8 @@
         "Comedy"
       ],
       "genre_data_source": "lk21_source",
-      "genre_retry_status": "ambiguous"
+      "genre_retry_status": "ambiguous",
+      "genre_sync_status": "unmatched"
     },
     {
       "title": "Korean Hostel in Spain",
@@ -640859,7 +640860,8 @@
         "Drama"
       ],
       "genre_data_source": "lk21_source",
-      "genre_retry_status": "unmatched"
+      "genre_retry_status": "unmatched",
+      "genre_sync_status": "unmatched"
     },
     {
       "title": "Green Door",
@@ -640928,7 +640930,8 @@
         "Drama"
       ],
       "genre_data_source": "lk21_source",
-      "genre_retry_status": "unmatched"
+      "genre_retry_status": "unmatched",
+      "genre_sync_status": "unmatched"
     },
     {
       "title": "Tokyo Tower",
