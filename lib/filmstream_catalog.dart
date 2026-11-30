@@ -75,15 +75,20 @@ class CatalogEntry {
 /// One poster policy for Home, Film, Series, Filter and Search:
 /// prefer verified TMDB artwork, then the original catalog fallback.
 String preferredCatalogPoster(CatalogEntry entry, {String tmdbPoster = ''}) {
-  final remote = tmdbPoster.trim();
-  if (remote.startsWith('/') ||
-      remote.startsWith('https://image.tmdb.org/t/p/')) {
-    return remote;
-  }
-  final stored = entry.tmdbPosterPath.trim();
-  if (stored.startsWith('/') ||
-      stored.startsWith('https://image.tmdb.org/t/p/')) {
-    return stored;
+  // Catalog policy: use TMDB artwork only for entries with a TMDB ID.
+  // Titles without an ID must stay on the original LK21 poster; do not
+  // discover/match a TMDB title just to decorate a catalog card.
+  if (entry.tmdbId != null) {
+    final remote = tmdbPoster.trim();
+    if (remote.startsWith('/') ||
+        remote.startsWith('https://image.tmdb.org/t/p/')) {
+      return remote;
+    }
+    final stored = entry.tmdbPosterPath.trim();
+    if (stored.startsWith('/') ||
+        stored.startsWith('https://image.tmdb.org/t/p/')) {
+      return stored;
+    }
   }
   return entry.posterUrl.startsWith('https://') ? entry.posterUrl : '';
 }
