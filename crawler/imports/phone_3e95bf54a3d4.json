@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "Love That Makes You Cry",
+      "year": 2016,
+      "url": "https://tv.lk21online.de/love-that-makes-you-cry-2016",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-love-that-makes-you-cry-2016-lk21.jpg",
+      "rating": 8.3,
+      "genres": [
+        "Romance"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Heart of Stone",
+      "year": 2019,
+      "url": "https://tv.lk21online.de/heart-stone-2019",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-heart-stone-2019-lk21.jpg",
+      "rating": 7.7,
+      "genres": [
+        "Action",
+        "Crime"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "The Judgement",
+      "year": 2018,
+      "url": "https://tv.lk21online.de/judgement-2018",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-judgement-2018-lk21.jpg",
+      "rating": 6.5,
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Sleepless Society: Nyctophobia",
+      "year": 2019,
+      "url": "https://tv.lk21online.de/sleepless-society-nyctophobia-2019",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-sleepless-society-nyctophobia-2019-lk21.jpg",
+      "rating": 5.3,
+      "genres": [
+        "Mystery",
+        "Thriller"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Beethoven Virus",
+      "year": 2008,
+      "url": "https://tv.lk21online.de/beethoven-virus-2008",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-beethoven-virus-2008-lk21.jpg",
+      "rating": 6.5,
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
