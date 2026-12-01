@@ -5,8 +5,8 @@ import unittest
 from unittest.mock import patch, Mock
 
 from backend.phone_catalog_sync import (
-    source_identity, known_source_identities, valid_source_genres,
-    submit_catalog, PhoneImport,
+    source_identity, catalog_title_identity, known_source_identities,
+    valid_source_genres, enrich_with_tmdb, submit_catalog, PhoneImport,
 )
 
 
@@ -20,6 +20,48 @@ class SourceIdentityTests(unittest.TestCase):
         a = {"type": "series", "url": "https://tv9.nontondrama.my/different-2026"}
         b = {"type": "series", "url": "https://tv.nontondrama.vip/25-years-you-2026"}
         self.assertNotEqual(source_identity(a), source_identity(b))
+
+    def test_title_identity_survives_domain_change(self):
+        old = {"type": "movie", "title": "Spider-Man: No Way Home",
+               "year": 2021,
+               "url": "https://tv12.lk21official.cc/spider-man-2021"}
+        new = {"type": "movie", "title": "Spider Man No Way Home",
+               "year": 2021,
+               "url": "https://new-domain.example/spider-man-2021"}
+        self.assertEqual(catalog_title_identity(old),
+                         catalog_title_identity(new))
+
+    @patch.dict(os.environ, {"TMDB_TOKEN": "test-token"})
+    @patch("backend.phone_catalog_sync.requests.get")
+    def test_tmdb_id_added_only_for_unique_exact_match(self, get):
+        response = Mock(ok=True)
+        response.json.return_value = {"results": [{
+            "id": 12345, "title": "The Latest Film",
+            "release_date": "2026-05-01", "poster_path": "/poster.jpg",
+        }]}
+        get.return_value = response
+        item = {"type": "movie", "title": "The Latest Film", "year": 2026}
+        enriched = enrich_with_tmdb(item)
+        self.assertEqual(enriched["tmdb_id"], 12345)
+        self.assertEqual(enriched["tmdb_type"], "movie")
+        self.assertEqual(enriched["tmdb_poster_path"], "/poster.jpg")
+        self.assertEqual(enriched["tmdb_match_status"], "matched")
+
+    @patch.dict(os.environ, {"TMDB_TOKEN": "test-token"})
+    @patch("backend.phone_catalog_sync.requests.get")
+    def test_tmdb_ambiguous_match_does_not_attach_id(self, get):
+        response = Mock(ok=True)
+        response.json.return_value = {"results": [
+            {"id": 12345, "title": "The Latest Film",
+             "release_date": "2026-05-01"},
+            {"id": 67890, "title": "The Latest Film",
+             "release_date": "2026-06-01"},
+        ]}
+        get.return_value = response
+        item = {"type": "movie", "title": "The Latest Film", "year": 2026}
+        enriched = enrich_with_tmdb(item)
+        self.assertNotIn("tmdb_id", enriched)
+        self.assertEqual(enriched["tmdb_match_status"], "ambiguous")
 
     def test_movie_and_series_never_same_key(self):
         a = {"type": "movie", "url": "https://tv12.lk21official.cc/same-2026"}
