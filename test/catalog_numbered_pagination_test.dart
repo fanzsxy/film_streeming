@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:filmstream_personal/main.dart';
+import 'package:filmstream_personal/catalog_source.dart';
 import 'package:filmstream_personal/filmstream_catalog.dart';
 
 void main() {
@@ -9,6 +12,17 @@ void main() {
 
   test('local search returns catalog results without TMDB requests', () async {
     SharedPreferences.setMockInitialValues({});
+    // The catalog is hosted, not bundled: seed the on-device cache instead.
+    final dir = await Directory.systemTemp.createTemp('pagination_test');
+    addTearDown(() async {
+      CatalogSource.debugDirectory = null;
+      await dir.delete(recursive: true);
+    });
+    CatalogSource.debugDirectory = dir;
+    await CatalogSource.commit(const CatalogFetch(
+      '{"version":1,"items":[{"title":"Alpha Test Movie","year":2020,'
+      '"url":"https://tv12.lk21official.cc/alpha-test-movie-2020",'
+      '"type":"movie"}]}'));
     final catalog = await FilmStreamCatalog.load();
     final term = catalog.first.title.toLowerCase();
     final results = await Tmdb.list('search/multi', page: 1,

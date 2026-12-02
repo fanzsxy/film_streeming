@@ -1,5 +1,7 @@
 import 'package:filmstream_personal/catalog_poster_display.dart';
-import 'package:filmstream_personal/main.dart' show Movie, MovieTile;
+import 'package:filmstream_personal/filmstream_catalog.dart';
+import 'package:filmstream_personal/main.dart'
+    show LocalCatalogMetadata, Movie, MovieTile;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,5 +50,30 @@ void main() {
     expect(find.byType(Image), findsNothing);
     expect(find.byIcon(Icons.movie_outlined), findsOneWidget);
     expect(find.text('8.0'), findsOneWidget);
+  });
+
+  test('poster policy: TMDB ID -> TMDB poster, no TMDB ID -> LK21 poster', () async {
+    const withoutId = CatalogEntry(title: 'Local Only', year: 2024,
+      type: 'movie', url: 'https://example.org/local-only-2024',
+      posterUrl: 'https://source.example/local.jpg');
+    // No TMDB ID: LK21 poster immediately, never a TMDB lookup.
+    expect(LocalCatalogMetadata.needsTmdbLookup(withoutId), isFalse);
+    expect(await LocalCatalogMetadata.posterForEntry(withoutId),
+      'https://source.example/local.jpg');
+
+    const withIdAndPath = CatalogEntry(title: 'Known', year: 2024,
+      type: 'movie', url: 'https://example.org/known-2024',
+      posterUrl: 'https://source.example/known.jpg',
+      tmdbId: 42, tmdbPosterPath: '/known-tmdb.jpg');
+    // TMDB ID with a stored TMDB poster path: shown as is, no request.
+    expect(LocalCatalogMetadata.needsTmdbLookup(withIdAndPath), isFalse);
+    expect(await LocalCatalogMetadata.posterForEntry(withIdAndPath),
+      '/known-tmdb.jpg');
+
+    const withIdOnly = CatalogEntry(title: 'Known Too', year: 2024,
+      type: 'tv', url: 'https://example.org/known-too-2024',
+      posterUrl: 'https://source.example/known-too.jpg', tmdbId: 43);
+    // TMDB ID without a poster path: waits for that ID's TMDB poster.
+    expect(LocalCatalogMetadata.needsTmdbLookup(withIdOnly), isTrue);
   });
 }
