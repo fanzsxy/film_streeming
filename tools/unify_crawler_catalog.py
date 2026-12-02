@@ -16,7 +16,7 @@ SOURCES = [
     ("browser_catalog.json", "movie"),
     ("series_catalog.json", "series"),
     ("browser_series.json", "series"),
-    ("catalog.json", "movie"),
+    ("catalog.json", "movie"),\n    ("new_movies.json", "movie"),
     ("browser_catalog.csv", "movie"),
     ("series_catalog.csv", "series"),
     ("browser_series.csv", "series"),
