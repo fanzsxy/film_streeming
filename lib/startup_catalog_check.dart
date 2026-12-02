@@ -46,7 +46,7 @@ class _StartupCatalogCheckState extends State<StartupCatalogCheck> {
     'series': '/latest-series',
   };
   // Each launch checks the newest pages plus a small rotating deep-scan
-  // window. This gradually covers the listing without a long startup scan.
+  // window. This gradually covers older listing pages while keeping each run bounded.
   static const newestPagesPerScan = 3;
   static const deepPagesPerScan = 5;
   static const maxNewItemsPerKind = 100;
@@ -313,9 +313,32 @@ class _StartupCatalogCheckState extends State<StartupCatalogCheck> {
       const path=url.pathname.replace(/\/$/,'');
       const match=path.match(/-(19\d{2}|20\d{2})$/);
       if(!match || used.has(path))continue;
-      const card=a.closest(
+      let card=a.closest(
         'article,li,.item,.poster,.movie,.series,.film,' +
         '[class*="item"],[class*="poster"],[class*="movie"]');
+      // If LK21 changes card class names, locate a nearby compact container
+      // holding exactly one dated movie link instead of dropping every card.
+      if(!card){
+        let candidate=a.parentElement;
+        for(let depth=0;candidate && depth<4;depth++,candidate=candidate.parentElement){
+          const dated=new Set();
+          for(const link of candidate.querySelectorAll('a[href]')){
+            try{
+              const u=new URL(link.getAttribute('href'),location.href);
+              if(u.host===location.host &&
+                 /-(19\\d{2}|20\\d{2})\\/?$/.test(u.pathname)){
+                dated.add(u.pathname.replace(/\\/$/,''));
+              }
+            }catch(_){}
+            if(dated.size>1)break;
+          }
+          if(dated.size===1 && (candidate.querySelector('img') ||
+              candidate.querySelector('h2,h3,h4'))){
+            card=candidate;
+            break;
+          }
+        }
+      }
       if(!card)continue;
       const heading=card.querySelector('h2,h3,h4,.title,.poster-title');
       const picture=card.querySelector('img');
@@ -336,7 +359,7 @@ class _StartupCatalogCheckState extends State<StartupCatalogCheck> {
         poster_url:poster,genres:genresNear(card,path),
         rating:ratingNear(card,path)
       });
-      if(items.length>=100)break;
+      if(items.length>=150)break;
     }
     return JSON.stringify(items);
   })()''';
