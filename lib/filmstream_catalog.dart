@@ -1,8 +1,7 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart' show compute;
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/foundation.dart' show ValueNotifier, compute;
 import 'package:shared_preferences/shared_preferences.dart' as prefs;
+import 'catalog_source.dart';
 import 'source_domain_config.dart';
 
 /// One entry from the crawler's own film/series catalog.
@@ -91,86 +90,93 @@ String preferredCatalogPoster(CatalogEntry entry, {String tmdbPoster = ''}) {
 class FilmStreamCatalog {
   FilmStreamCatalog._();
   static Future<List<CatalogEntry>>? _cached;
-  static Future<List<CatalogEntry>>? _bundledCached;
-  static Future<List<CatalogEntry>> load() => _cached ??= _loadFromAssets();
-  static Future<List<CatalogEntry>> bundledOnly() =>
-      _bundledCached ??= _loadBundled();
-  static Future<List<CatalogEntry>> _loadBundled() async {
-    final raw = await rootBundle.loadString('assets/catalog/filmstream_catalog.json');
-    return compute(_parseCatalog, raw);
+  static Future<List<CatalogEntry>>? _baseCached;
+
+  /// True while no base catalog could be loaded or downloaded (first launch
+  /// without internet). The UI shows a retry banner; nothing is cached then.
+  static final ValueNotifier<bool> baseUnavailable = ValueNotifier(false);
+
+  /// Base catalog + titles found by the on-device scanner.
+  static Future<List<CatalogEntry>> load() => _cached ??= _loadMerged();
+
+  /// The hosted base catalog only (no on-device additions). The APK does not
+  /// contain it: it comes from the on-device cache, or is downloaded on the
+  /// first launch.
+  static Future<List<CatalogEntry>> baseCatalog() =>
+      _baseCached ??= _loadBase();
+
+  /// Old name, kept so existing callers keep compiling.
+  static Future<List<CatalogEntry>> bundledOnly() => baseCatalog();
+
+  static Future<List<CatalogEntry>> _loadBase() async {
+    final cached = await CatalogSource.readCached();
+    if (cached != null) {
+      try {
+        final entries = await compute(_parseCatalog, cached);
+        if (entries.isNotEmpty) {
+          baseUnavailable.value = false;
+          return entries;
+        }
+      } catch (_) {}
+      await CatalogSource.discardCache(); // damaged: download again below
+    }
+    // First launch (or damaged cache): the catalog has to be downloaded.
+    final fetched = await CatalogSource.fetch(force: true, haveCache: false);
+    if (fetched != null) {
+      try {
+        final entries = await compute(_parseCatalog, fetched.raw);
+        if (entries.isNotEmpty) {
+          await CatalogSource.commit(fetched);
+          baseUnavailable.value = false;
+          return entries;
+        }
+      } catch (_) {}
+    }
+    baseUnavailable.value = true;
+    _baseCached = null; // do not remember the failure: retry on next call
+    return const [];
   }
+
   static void refresh() { _cached = null; }
-  // Only import reviewed additions from the repository's main branch.
-  // Remote updates cannot replace or redirect an existing bundled title.
-  static const _remoteCheckKey = 'filmstream_remote_catalog_checked_v1';
-  static const _remoteUrl =
-      'https://raw.githubusercontent.com/fanzsxy/film_streeming/main/assets/catalog/filmstream_catalog.json';
-  static Future<int> syncReviewedCatalog() async {
-    final storage = await prefs.SharedPreferences.getInstance();
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final last = storage.getInt(_remoteCheckKey) ?? 0;
-    if (now - last < const Duration(hours: 12).inMilliseconds) return 0;
+
+  /// Checks the hosted catalog for a newer version (conditional request, at
+  /// most once per 6 hours unless [force]) and applies it when valid.
+  /// Returns > 0 when the catalog changed or became available, so callers know
+  /// to rebuild their indexes; 0 when nothing changed or the device is offline.
+  static Future<int> syncReviewedCatalog({bool force = false}) async {
+    final wasUnavailable = baseUnavailable.value;
+    final before = await baseCatalog();
+    if (wasUnavailable) {
+      // This call just retried the first download.
+      if (before.isEmpty) return 0;
+      refresh();
+      return before.length;
+    }
     try {
-      final response = await http.get(Uri.parse(_remoteUrl))
-          .timeout(const Duration(seconds: 30));
-      if (response.statusCode != 200 || response.bodyBytes.length > 30000000) {
-        return 0;
-      }
-      final remote = await compute(_parseCatalog, utf8.decode(response.bodyBytes));
-      final known = await load();
-      final seenUrls = known.map((e) => '${e.type}:${_normalUrl(e.url)}').toSet();
-      final seenTitles = known.map((e) =>
-          '${e.type}:${e.year}:${e.title.toLowerCase().trim()}').toSet();
-      final localRaw = storage.getString('filmstream_local_catalog_v1') ?? '[]';
-      final decoded = jsonDecode(localRaw);
-      if (decoded is! List) return 0;
-      final additions = <Map<String, dynamic>>[];
-      for (final entry in remote) {
-        final uri = Uri.tryParse(entry.url);
-        if (uri == null || uri.scheme != 'https' || uri.userInfo.isNotEmpty ||
-            uri.hasPort || !SourceDomainConfig.isKnownSourceHost(uri.host)) continue;
-        final urlKey = '${entry.type}:${_normalUrl(entry.url)}';
-        final titleKey =
-            '${entry.type}:${entry.year}:${entry.title.toLowerCase().trim()}';
-        if (seenUrls.contains(urlKey) || seenTitles.contains(titleKey)) continue;
-        seenUrls.add(urlKey);
-        seenTitles.add(titleKey);
-        additions.add({
-          'title': entry.title, 'year': entry.year, 'url': entry.url,
-          'type': entry.type == 'tv' ? 'series' : 'movie',
-          'poster_url': entry.posterUrl,
-          'synopsis': entry.synopsis,
-          'active_source_url': entry.activeSourceUrl,
-          'rating': entry.rating,
-          'tmdb_id': entry.tmdbId,
-          'tmdb_poster_path': entry.tmdbPosterPath,
-          'genres': entry.genres,
-          'genre_ids': entry.genreIds,
-          'original_language': entry.originalLanguage,
-        });
-      }
-      if (additions.isNotEmpty) {
-        final updated = [...decoded, ...additions];
-        final saved = await storage.setString(
-            'filmstream_local_catalog_v1', jsonEncode(updated));
-        if (!saved) return 0;
-        refresh();
-      }
-      await storage.setInt(_remoteCheckKey, now);
-      return additions.length;
+      final fetched = await CatalogSource.fetch(force: force);
+      if (fetched == null) return 0;
+      final entries = await compute(_parseCatalog, fetched.raw);
+      // Never replace a working catalog with an empty or sharply smaller one
+      // (for example a broken deploy).
+      if (entries.isEmpty || entries.length < before.length * 0.5) return 0;
+      await CatalogSource.commit(fetched);
+      _baseCached = Future.value(entries);
+      refresh();
+      final grown = entries.length - before.length;
+      return grown > 0 ? grown : 1;
     } catch (_) {
-      // Offline or invalid remote response: preserve the existing catalog and
-      // retry on a future launch. Never erase on-device scan results.
+      // Offline or invalid response: keep the catalog that already works.
       return 0;
     }
   }
 
-
   static String _normalUrl(String url) =>
       url.endsWith('/') ? url.substring(0, url.length - 1) : url;
 
-  static Future<List<CatalogEntry>> _loadFromAssets() async {
-    final bundled = await bundledOnly();
+  static Future<List<CatalogEntry>> _loadMerged() async {
+    final bundled = await baseCatalog();
+    // Not available yet: do not cache this result, the next call retries.
+    if (baseUnavailable.value) _cached = null;
     final storage = await prefs.SharedPreferences.getInstance();
     final extraRaw = storage.getString('filmstream_local_catalog_v1') ?? '[]';
     List<dynamic> extra;
