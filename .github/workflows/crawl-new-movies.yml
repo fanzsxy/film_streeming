@@ -28,7 +28,7 @@ jobs:
           python-version: "3.12"
       - name: Install crawler dependencies
         run: pip install -r crawler/requirements.txt
-      - name: Scan latest movies missing from canonical catalog
+      - name: Validate crawler and run unit tests\n        run: |\n          python -m py_compile crawler/crawl_new_movies.py tools/unify_crawler_catalog.py\n          python -m unittest discover -s tests -p "test_new_movie_crawler.py"\n      - name: Scan latest movies missing from canonical catalog
         env:
           LK21_MOVIE_BASE_URL: ${{ vars.LK21_MOVIE_BASE_URL }}
         run: |
