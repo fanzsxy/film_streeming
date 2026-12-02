@@ -1,0 +1,55 @@
+name: Crawl new LK21 movies only
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: Latest movie listing pages to scan (1-20)
+        required: false
+        default: "8"
+  schedule:
+    - cron: "0 4 * * *"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: filmstream-new-movie-crawler
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install crawler dependencies
+        run: pip install -r crawler/requirements.txt
+      - name: Scan latest movies missing from canonical catalog
+        env:
+          LK21_MOVIE_BASE_URL: ${{ vars.LK21_MOVIE_BASE_URL }}
+        run: |
+          PAGES="${{ github.event.inputs.pages || '8' }}"
+          python crawler/crawl_new_movies.py --pages "$PAGES" --delay 3
+      - name: Merge only missing movie metadata into catalog
+        run: python tools/unify_crawler_catalog.py --report new-movie-crawler-report.json
+      - name: Open review PR for newly found movies
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          add-paths: |
+            assets/catalog/filmstream_catalog.json
+            crawler/data/new_movies.json
+          branch: automation/new-movie-crawler-catalog
+          commit-message: "catalog: add newly discovered LK21 movies"
+          title: "Catalog: add new LK21 movies not yet listed"
+          body: |
+            Automated metadata-only crawl of the latest LK21 movie listing.
+
+            The crawler compares normalized movie title + release year + type
+            against the canonical app catalog and only proposes missing movies.
+            Existing catalog records are preserved. Review the additions before
+            merging. No player pages or media files are fetched.
