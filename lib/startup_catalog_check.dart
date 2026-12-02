@@ -326,8 +326,8 @@ class _StartupCatalogCheckState extends State<StartupCatalogCheck> {
             try{
               const u=new URL(link.getAttribute('href'),location.href);
               if(u.host===location.host &&
-                 /-(19\\d{2}|20\\d{2})\\/?$/.test(u.pathname)){
-                dated.add(u.pathname.replace(/\\/$/,''));
+                 /-(19\d{2}|20\d{2})\/?$/.test(u.pathname)){
+                dated.add(u.pathname.replace(/\/$/,''));
               }
             }catch(_){}
             if(dated.size>1)break;
