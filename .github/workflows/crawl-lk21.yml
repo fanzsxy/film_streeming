@@ -3,10 +3,30 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 3 * * 1,4"
+  pull_request:
+    paths:
+      - "crawler/crawl_new_movies.py"
+      - "tools/unify_crawler_catalog.py"
+      - "tests/test_new_movie_crawler.py"
+      - ".github/workflows/crawl-new-movies.yml"
+      - ".github/workflows/crawl-lk21.yml"
 permissions:
   contents: write
 jobs:
+  test-new-movie-crawler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r crawler/requirements.txt
+      - run: |
+          python -m py_compile crawler/crawl_new_movies.py tools/unify_crawler_catalog.py
+          python -m unittest discover -s tests -p "test_new_movie_crawler.py"
+
   crawl:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
