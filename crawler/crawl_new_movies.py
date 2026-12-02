@@ -96,7 +96,7 @@ def main():
                         help="latest listing pages to check each run (1-20)")
     parser.add_argument("--delay", type=float, default=3,
                         help="seconds between page requests (minimum 2)")
-    parser.add_argument("--base-url", default=os.environ.get("LK21_MOVIE_BASE_URL", DEFAULT_BASE))
+    parser.add_argument("--base-url", default=os.environ.get("LK21_MOVIE_BASE_URL") or DEFAULT_BASE)
     args = parser.parse_args()
     if not 1 <= args.pages <= 20 or args.delay < 2:
         parser.error("Use --pages 1-20 and --delay >= 2 seconds")
