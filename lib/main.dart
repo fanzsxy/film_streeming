@@ -851,7 +851,28 @@ class _HomePageState extends State<HomePage> {
  int catalogRefresh=0;
  static const labels=['Beranda','Film','Series','Filter','Favorit'];
  static const genreNames={28:'Action',12:'Adventure',16:'Animasi',35:'Komedi',80:'Kriminal',99:'Dokumenter',18:'Drama',10751:'Keluarga',14:'Fantasi',36:'Sejarah',27:'Horor',10402:'Musik',9648:'Misteri',10749:'Romantis',878:'Sci-Fi',53:'Thriller',10752:'Perang',37:'Western'};
- @override void initState(){super.initState();_loadFavorites();}
+ Timer? catalogRetry;
+ @override void initState(){super.initState();_loadFavorites();unawaited(_syncHostedCatalog());}
+ void _catalogUpdated(){
+   if(!mounted)return;
+   CatalogQueryIndex.invalidate();
+   CatalogSuggestionIndex.invalidate();
+   _CinemaGenresState.invalidate();
+   Tmdb.clearCatalogRails();
+   setState(()=>catalogRefresh++);
+ }
+ // The catalog is hosted, not bundled: load it (first launch downloads it),
+ // check for a newer version, and retry while it could not be downloaded.
+ Future<void> _syncHostedCatalog({bool force=false}) async {
+   catalogRetry?.cancel();
+   try {
+     final changed=await FilmStreamCatalog.syncReviewedCatalog(force:force);
+     if(changed>0)_catalogUpdated();
+   } catch(_) {}
+   if(mounted&&FilmStreamCatalog.baseUnavailable.value){
+     catalogRetry=Timer(const Duration(seconds:30),()=>_syncHostedCatalog());
+   }
+ }
  Future<void> _loadFavorites() async {
    try {
      final prefs=await SharedPreferences.getInstance();
@@ -884,7 +905,7 @@ class _HomePageState extends State<HomePage> {
      await prefs.setString(_favoritesStorageKey,jsonEncode(data));
    }catch(_){/* Do not crash navigation if preferences are temporarily unavailable. */}
  }
- @override void dispose(){debounce?.cancel();suggestionDebounce?.cancel();searchFocus.dispose();search.dispose();homeScroll.dispose();super.dispose();}
+ @override void dispose(){catalogRetry?.cancel();debounce?.cancel();suggestionDebounce?.cancel();searchFocus.dispose();search.dispose();homeScroll.dispose();super.dispose();}
  void open(Movie m) => Navigator.push(context,MaterialPageRoute(builder:(_)=>DetailPage(movie:m,isFavorite:favorites.containsKey('${m.type}:${m.id}'),onFavorite:(){
    setState((){final k='${m.type}:${m.id}';if(favorites.containsKey(k)){favorites.remove(k);}else{favorites[k]=m;}});
    _persistFavorites();
@@ -931,13 +952,7 @@ class _HomePageState extends State<HomePage> {
   NavigationDestination(icon:Icon(FilmStreamIcons.series,size:27),selectedIcon:Icon(FilmStreamIcons.seriesSelected,size:27),label:'Series'),
   NavigationDestination(icon:Icon(FilmStreamIcons.filter,size:27),selectedIcon:Icon(FilmStreamIcons.filterSelected,size:27),label:'Filter'),
   NavigationDestination(icon:Icon(FilmStreamIcons.favorites,size:27),selectedIcon:Icon(FilmStreamIcons.favoritesSelected,size:27),label:'Favorit'),
-]),body:DesktopShell(selectedIndex:tab,onSelected:changeTab,expanded:windowsMenuExpanded,child:Column(children:[StartupCatalogCheck(onCatalogUpdated:(){if(mounted){
-    CatalogQueryIndex.invalidate();
-    CatalogSuggestionIndex.invalidate();
-    _CinemaGenresState.invalidate();
-    Tmdb.clearCatalogRails();
-    setState(()=>catalogRefresh++);
-  }}),if(tab!=4)Padding(padding:const EdgeInsets.fromLTRB(14,8,14,8),child:TextField(controller:search,focusNode:searchFocus,decoration:InputDecoration(prefixIcon:const Icon(FilmStreamIcons.search),hintText:'Cari film atau series...',suffixIcon:ValueListenableBuilder<TextEditingValue>(valueListenable:search,builder:(context,value,_)=>value.text.isEmpty?const SizedBox.shrink():IconButton(icon:const Icon(FilmStreamIcons.clear),onPressed:(){debounce?.cancel();suggestionDebounce?.cancel();search.clear();setState((){query='';suggestionText='';});})),filled:true,fillColor:const Color(0xff20252e),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:const BorderSide(color:Color(0xffe5aa55),width:1.4))),onChanged:(v){debounce?.cancel();suggestionDebounce?.cancel();
+]),body:DesktopShell(selectedIndex:tab,onSelected:changeTab,expanded:windowsMenuExpanded,child:Column(children:[StartupCatalogCheck(onCatalogUpdated:_catalogUpdated),ValueListenableBuilder<bool>(valueListenable:FilmStreamCatalog.baseUnavailable,builder:(context,offline,_)=>offline?CatalogUnavailableBanner(onRetry:()=>_syncHostedCatalog(force:true)):const SizedBox.shrink()),if(tab!=4)Padding(padding:const EdgeInsets.fromLTRB(14,8,14,8),child:TextField(controller:search,focusNode:searchFocus,decoration:InputDecoration(prefixIcon:const Icon(FilmStreamIcons.search),hintText:'Cari film atau series...',suffixIcon:ValueListenableBuilder<TextEditingValue>(valueListenable:search,builder:(context,value,_)=>value.text.isEmpty?const SizedBox.shrink():IconButton(icon:const Icon(FilmStreamIcons.clear),onPressed:(){debounce?.cancel();suggestionDebounce?.cancel();search.clear();setState((){query='';suggestionText='';});})),filled:true,fillColor:const Color(0xff20252e),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:const BorderSide(color:Color(0xffe5aa55),width:1.4))),onChanged:(v){debounce?.cancel();suggestionDebounce?.cancel();
  suggestionDebounce=Timer(const Duration(milliseconds:180),(){if(mounted)setState(()=>suggestionText=v.trim());});
  debounce=Timer(const Duration(milliseconds:350),(){if(mounted)setState(()=>query=v.trim());});})),if(tab!=4)AnimatedBuilder(animation:Listenable.merge([search,searchFocus]),builder:(context,_)=>!searchFocus.hasFocus || suggestionText.isEmpty || suggestionText!=search.text.trim()?const SizedBox.shrink():FilmSearchSuggestions(key:ValueKey('suggestions:$catalogRefresh'),text:suggestionText,onSelected:selectSearchSuggestion)),Expanded(child:query.isNotEmpty?PagedGrid(key:ValueKey('search:$query:$catalogRefresh'),title:'Hasil pencarian: $query',endpoint:'search/multi',params:{'query':query,'include_adult':'false'},type:'movie',onTap:open):switch(tab){0=>ListView(key:const PageStorageKey('home-feed'),controller:homeScroll,children:[CinemaHero(key:ValueKey('hero:$catalogRefresh'),onTap:open),CinemaGenres(key:ValueKey('cinema-genres:$catalogRefresh'),onSelect:(id){setState((){tab=3;genre='$id';query='';search.clear();});}),const LastWatchedRail(),const Padding(padding:EdgeInsets.fromLTRB(16,24,16,2),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('JELAJAHI KOLEKSI',style:TextStyle(fontSize:11,letterSpacing:2,color:Color(0xffe5aa55),fontWeight:FontWeight.w800)),SizedBox(height:7),Text('Pilihan untuk kamu',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800))])),MovieRail(key:ValueKey('rail-trending:$catalogRefresh'),title:'Sedang Trending',endpoint:'trending/all/week',type:'movie',onTap:open,onSeeAll:()=>openCollection('Sedang Trending','trending/all/week','movie')),MovieRail(key:ValueKey('rail-film-pop:$catalogRefresh'),title:'Film Populer',endpoint:'movie/popular',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Populer','movie/popular','movie')),MovieRail(key:ValueKey('rail-series-pop:$catalogRefresh'),title:'Series Populer',endpoint:'tv/popular',type:'tv',onTap:open,onSeeAll:()=>openCollection('Series Populer','tv/popular','tv')),MovieRail(key:ValueKey('rail-film-top:$catalogRefresh'),title:'Film Rating Tinggi',endpoint:'movie/top_rated',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Rating Tinggi','movie/top_rated','movie')),MovieRail(key:ValueKey('rail-series-top:$catalogRefresh'),title:'Series Rating Tinggi',endpoint:'tv/top_rated',type:'tv',onTap:open,onSeeAll:()=>openCollection('Series Rating Tinggi','tv/top_rated','tv')),ValueListenableBuilder<List<WatchEntry>>(valueListenable:WatchStore.entries,builder:(context,history,_)=>MovieRail(key:ValueKey('rail-home-recommend:$catalogRefresh'),title:'Rekomendasi Untukmu',endpoint:'home/recommended',type:'movie',onTap:open,onSeeAll:()=>openCollection('Rekomendasi Untukmu','home/recommended','movie'))),MovieRail(key:ValueKey('rail-home-latest:$catalogRefresh'),title:'Film Terbaru',endpoint:'home/latest',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Terbaru','home/latest','movie')),MovieRail(key:ValueKey('rail-home-family:$catalogRefresh'),title:'Nobar Sekeluarga',endpoint:'home/family',type:'movie',onTap:open,onSeeAll:()=>openCollection('Nobar Sekeluarga','home/family','movie')),MovieRail(key:ValueKey('rail-movie-week:$catalogRefresh'),title:'Film Trending Minggu Ini',endpoint:'trending/movie/week',type:'movie',onTap:open,onSeeAll:()=>openCollection('Film Trending Minggu Ini','trending/movie/week','movie')),MovieRail(key:ValueKey('rail-tv-week:$catalogRefresh'),title:'Series Trending Minggu Ini',endpoint:'trending/tv/week',type:'tv',onTap:open,onSeeAll:()=>openCollection('Series Trending Minggu Ini','trending/tv/week','tv')),const SizedBox(height:16)]),1=>PagedGrid(key:ValueKey('film:$catalogRefresh'),title:'Semua Film',endpoint:'catalog/movie',type:'movie',onTap:open),2=>PagedGrid(key:ValueKey('tv:$catalogRefresh'),title:'Semua Series',endpoint:'catalog/tv',type:'tv',onTap:open),3=>FilmstreamFilter(key:ValueKey('filter:$catalogRefresh'),initialGenre:genre,onTap:open),_=>favorites.isEmpty?const Center(child:Text('Belum ada favorit. Simpan dari halaman detail.')):GridView.builder(padding:const EdgeInsets.all(12),gridDelegate:filmstreamGridDelegate(context),itemCount:favorites.length,itemBuilder:(context,i){final fav=favorites.values.elementAt(i);return FavoritePosterTile(key:ValueKey('fav:${fav.type}:${fav.id}'),movie:fav,onTap:open);})})])));
 }
@@ -1366,6 +1381,25 @@ class _CatalogPosterTileState extends State<CatalogPosterTile> {
         onTap:widget.onTap,
       );
     });
+}
+
+/// Shown when the hosted catalog could not be downloaded and there is no
+/// copy on the device yet (first launch without internet).
+class CatalogUnavailableBanner extends StatelessWidget {
+  final VoidCallback onRetry;
+  const CatalogUnavailableBanner({super.key,required this.onRetry});
+  @override Widget build(BuildContext context)=>Container(
+    width:double.infinity,
+    margin:const EdgeInsets.fromLTRB(14,6,14,0),
+    padding:const EdgeInsets.fromLTRB(14,8,6,8),
+    decoration:BoxDecoration(color:const Color(0xff2a2230),borderRadius:BorderRadius.circular(12)),
+    child:Row(children:[
+      const Icon(Icons.cloud_off,size:20),
+      const SizedBox(width:10),
+      const Expanded(child:Text('Katalog belum bisa diunduh. Periksa koneksi internet.',style:TextStyle(fontSize:13))),
+      TextButton(onPressed:onRetry,child:const Text('Coba lagi')),
+    ]),
+  );
 }
 
 /// Favorit uses the same poster policy as Film/Series/Filter/Pencarian.
