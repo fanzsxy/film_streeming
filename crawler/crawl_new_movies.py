@@ -22,7 +22,7 @@ CATALOG = Path("assets/catalog/filmstream_catalog.json")
 OUT = Path("crawler/data/new_movies.json")
 DEFAULT_BASE = "https://tv12.lk21official.cc"
 UA = "FilmStreamNewMovieCatalogBot/1.0 (+metadata-only; contact repository maintainer)"
-YEAR_SLUG = re.compile(r"-(19\\d{2}|20\\d{2})/?$")
+YEAR_SLUG = re.compile(r"-(19\d{2}|20\d{2})/?$")
 
 
 def normalize_title(value):
@@ -82,7 +82,7 @@ def parse_listing(html, page_url, source_host, today_year=None):
         title = (title_node.get_text(" ", strip=True) if title_node else
                  anchor.get("title") or anchor.get_text(" ", strip=True) or
                  slug.rsplit("-", 1)[0].replace("-", " ")).strip()
-        title = re.sub(r"\\s+", " ", title)
+        title = re.sub(r"\s+", " ", title)
         if not title or len(title) > 180:
             continue
         seen_urls.add(href)
@@ -173,7 +173,7 @@ def main():
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"items": list(pending_by_identity.values())},
-                              ensure_ascii=False, indent=2) + "\\n",
+                              ensure_ascii=False, indent=2) + "\n",
                    encoding="utf-8")
     print(f"Finished: {fetched} pages; {len(pending_by_identity)} not-yet-cataloged movies")
 
