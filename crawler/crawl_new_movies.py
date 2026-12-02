@@ -92,7 +92,7 @@ def parse_listing(html, page_url, source_host, today_year=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--pages", type=int, default=8,
+    parser.add_argument("--pages", type=int, default=12,
                         help="latest listing pages to check each run (1-20)")
     parser.add_argument("--delay", type=float, default=3,
                         help="seconds between page requests (minimum 2)")
