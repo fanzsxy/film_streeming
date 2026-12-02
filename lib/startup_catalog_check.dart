@@ -47,9 +47,9 @@ class _StartupCatalogCheckState extends State<StartupCatalogCheck> {
   };
   // Each launch checks the newest pages plus a small rotating deep-scan
   // window. This gradually covers the listing without a long startup scan.
-  static const newestPagesPerScan = 2;
-  static const deepPagesPerScan = 3;
-  static const maxNewItemsPerKind = 50;
+  static const newestPagesPerScan = 3;
+  static const deepPagesPerScan = 5;
+  static const maxNewItemsPerKind = 100;
   static const deepPageCursorKey = 'filmstream_auto_scan_deep_cursor_v1';
   static const maxDetailPerKind = 10;
   static const pageTimeout = Duration(seconds: 32);
@@ -60,6 +60,7 @@ class _StartupCatalogCheckState extends State<StartupCatalogCheck> {
   Completer<String?>? pageFinished;
   String? expectedUrl;
   bool pageRejected = false;
+  bool lastListPageReached = false;
   bool active = false;
   bool disposed = false;
   // Scan/upload progress is intentionally not rendered on the Home screen.
@@ -409,10 +410,12 @@ class _StartupCatalogCheckState extends State<StartupCatalogCheck> {
 
   Future<List<Map<String, dynamic>>?> _listPage(
       String kind, int pageNumber) async {
+    lastListPageReached = false;
     final host = hosts[kind]!;
     final path = paths[kind]! +
         (pageNumber == 1 ? '' : '/page/' + pageNumber.toString());
     if (!await _navigate(Uri.https(host, path).toString(), host)) return null;
+    lastListPageReached = true;
     final browser = controller!;
     for (var attempt=0; attempt<2; attempt++) {
       try {
@@ -495,11 +498,12 @@ class _StartupCatalogCheckState extends State<StartupCatalogCheck> {
         final pageNumber = pages[i];
         final rows = await _listPage(kind, pageNumber);
         if (rows == null) {
-          // A missing page after the newest window means the listing ended.
-          // A failed newest page means access/network trouble; keep cursor.
-          if (i >= newestPagesPerScan) {
+          // Reset the deep cursor only when the requested page actually
+          // loaded but contained no usable listing. A navigation/access failure
+          // must preserve the cursor so later launches can resume where they
+          // left off instead of repeatedly scanning pages 3-7.
+          if (i >= newestPagesPerScan && lastListPageReached) {
             nextDeepPage = 3;
-            break;
           }
           await _log('Scan ' + kind +
               ': daftar tidak tersedia atau akses dibatasi.');
