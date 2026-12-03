@@ -641227,7 +641227,8 @@
       "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-cycle-2026-lk21.jpg",
       "rating": 6.3,
       "genres": [],
-      "genre_sync_status": "unmatched"
+      "genre_sync_status": "unmatched",
+      "genre_retry_status": "ambiguous"
     },
     {
       "title": "58th",
@@ -641271,7 +641272,8 @@
       "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-moso-bamboo-revenge-2025-lk21.jpg",
       "rating": 4.5,
       "genres": [],
-      "genre_sync_status": "unmatched"
+      "genre_sync_status": "unmatched",
+      "genre_retry_status": "unmatched"
     },
     {
       "title": "7 Dogs",
@@ -641425,7 +641427,8 @@
       "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-zero-2024-lk21.jpg",
       "rating": 4.7,
       "genres": [],
-      "genre_sync_status": "unmatched"
+      "genre_sync_status": "unmatched",
+      "genre_retry_status": "ambiguous"
     },
     {
       "title": "The Most Wonderful Secret",
@@ -641659,7 +641662,8 @@
       "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-home-stories-2026-lk21.jpg",
       "rating": 6,
       "genres": [],
-      "genre_sync_status": "unmatched"
+      "genre_sync_status": "unmatched",
+      "genre_retry_status": "ambiguous"
     },
     {
       "title": "Hanuman Ansh",
@@ -641849,7 +641853,8 @@
       "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-sicko-2025-lk21.jpg",
       "rating": 6.8,
       "genres": [],
-      "genre_sync_status": "unmatched"
+      "genre_sync_status": "unmatched",
+      "genre_retry_status": "ambiguous"
     },
     {
       "title": "Double Booked for the Holidays",
@@ -641965,7 +641970,8 @@
       "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-breeder-2026-lk21.jpg",
       "rating": 6.3,
       "genres": [],
-      "genre_sync_status": "unmatched"
+      "genre_sync_status": "unmatched",
+      "genre_retry_status": "ambiguous"
     },
     {
       "title": "Miroirs No. 3",
@@ -642181,7 +642187,8 @@
       "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-lake-2025-lk21.jpg",
       "rating": 5.8,
       "genres": [],
-      "genre_sync_status": "unmatched"
+      "genre_sync_status": "unmatched",
+      "genre_retry_status": "ambiguous"
     },
     {
       "title": "Steps",
@@ -642191,7 +642198,8 @@
       "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-steps-2026-lk21.jpg",
       "rating": 6.9,
       "genres": [],
-      "genre_sync_status": "unmatched"
+      "genre_sync_status": "unmatched",
+      "genre_retry_status": "ambiguous"
     },
     {
       "title": "On Behalf of My Son",
@@ -642217,7 +642225,8 @@
       "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/11/film-soul-snatcher-2026-lk21.jpg",
       "rating": 7.8,
       "genres": [],
-      "genre_sync_status": "unmatched"
+      "genre_sync_status": "unmatched",
+      "genre_retry_status": "ambiguous"
     },
     {
       "title": "122",
