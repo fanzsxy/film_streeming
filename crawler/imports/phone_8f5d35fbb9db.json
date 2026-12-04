@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "World War II: Behind Enemy Lines",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/world-war-ii-behind-enemy-lines-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-world-war-ii-behind-enemy-lines-2026-lk21.jpg",
+      "rating": 6.9,
+      "genres": [
+        "Documentary",
+        "War"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Trinity",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/trinity-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-trinity-2026-lk21.jpg",
+      "rating": 5.2,
+      "genres": [
+        "War",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Betrayed Wife vs. TV Anchor: Revenge on Live TV",
+      "year": 2025,
+      "url": "https://tv.lk21online.de/betrayed-wife-vs-tv-anchor-revenge-live-tv-2025",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-betrayed-wife-vs-tv-anchor-revenge-live-tv-2025-lk21.jpg",
+      "rating": 7.9,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Honey Trap",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/honey-trap-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-honey-trap-2026-lk21.jpg",
+      "rating": 7.7
+    },
+    {
+      "title": "Loveless Heroine",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/loveless-heroine-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-loveless-heroine-2026-lk21.jpg",
+      "rating": 9.0,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
