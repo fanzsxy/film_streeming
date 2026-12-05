@@ -642330,7 +642330,10 @@
         "Drama"
       ],
       "genre_data_source": "lk21_source",
-      "genre_retry_status": "no_genres"
+      "genre_retry_status": "no_genres",
+      "tmdb_id": 321634,
+      "original_language": "th",
+      "genre_sync_status": "no_genres"
     },
     {
       "title": "Reading Bones Identifying Hearts",
