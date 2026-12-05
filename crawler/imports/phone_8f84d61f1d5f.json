@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "Reading Bones Identifying Hearts",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/reading-bones-identifying-hearts-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-reading-bones-identifying-hearts-2026-lk21.jpg",
+      "rating": 9.3,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Coronavirus, Explained",
+      "year": 2020,
+      "url": "https://tv.lk21online.de/coronavirus-explained-2020",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-coronavirus-explained-2020-2-lk21.jpg",
+      "rating": 7.6,
+      "genres": [
+        "Documentary"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Dead or Love",
+      "year": 2025,
+      "url": "https://tv.lk21online.de/dead-love-2025",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-dead-love-2025-lk21.jpg",
+      "rating": 5.0,
+      "genres": [
+        "Crime",
+        "Family"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Just Human Friends",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/just-human-friends-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-just-human-friends-2026-lk21.jpg",
+      "rating": 9.5
+    },
+    {
+      "title": "Inhuman Resources",
+      "year": 2020,
+      "url": "https://tv.lk21online.de/inhuman-resources-2020",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-inhuman-resources-2020-lk21.jpg",
+      "rating": 7.2,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "One for All, All for Murder",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/one-all-all-murder-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-one-all-all-murder-2026-lk21.jpg",
+      "rating": 10.0,
+      "genres": [
+        "Mystery"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
