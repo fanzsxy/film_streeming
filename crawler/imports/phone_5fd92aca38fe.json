@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "Sacred Jewel",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/sacred-jewel-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-sacred-jewel-2026-lk21.jpg",
+      "rating": 8.0,
+      "genres": [
+        "Drama",
+        "Action"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "A Filipino Christmas",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/filipino-christmas-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-filipino-christmas-2026-lk21.jpg",
+      "rating": 7.5,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
