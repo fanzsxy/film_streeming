@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "Shadows of the Ten Ninja",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/shadows-ten-ninja-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-shadows-ten-ninja-2026-lk21.jpg",
+      "rating": 7.7,
+      "genres": [
+        "Action",
+        "Adventure"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "O Saathi Re",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/o-saathi-re-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-o-saathi-re-2026-lk21.jpg",
+      "rating": 5.3,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Quiz from God",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/quiz-from-god-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-quiz-from-god-2026-lk21.jpg",
+      "rating": 9.0,
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
