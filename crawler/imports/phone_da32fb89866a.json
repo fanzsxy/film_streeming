@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "Gift (New)",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/gift-new-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-gift-2026-1-lk21.jpg",
+      "rating": 9.4,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Alice",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/alice-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-alice-2026-lk21.jpg",
+      "rating": 7.0,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Art Detectives",
+      "year": 2025,
+      "url": "https://tv.lk21online.de/art-detectives-2025",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-art-detectives-2025-lk21.jpg",
+      "rating": 6.8,
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Killer Confessions: Case Files of a Texas Ranger",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/killer-confessions-case-files-texas-ranger-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-killer-confessions-case-files-texas-ranger-2026-lk21.jpg",
+      "rating": 7.8,
+      "genres": [
+        "Crime",
+        "Documentary"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
