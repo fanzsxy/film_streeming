@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "JUST MAKEUP",
+      "year": 2025,
+      "url": "https://tv.lk21online.de/just-makeup-2025",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-just-makeup-2025-lk21.jpg",
+      "rating": 9.2
+    },
+    {
+      "title": "Picturelogue Escape From Oogiri Labyrinth",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/picturelogue-escape-from-oogiri-labyrinth-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-picturelogue-escape-from-oogiri-labyrinth-2026-lk21.jpg",
+      "rating": 8.0,
+      "genres": [
+        "Comedy"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "All the Love Our Hearts Carry aka Jo Bachay Hain Sang Samait Lo",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/all-love-our-hearts-carry-aka-jo-bachay-hain-sang-samait-lo-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-all-love-our-hearts-carry-aka-jo-bachay-hain-sang-samait-lo-2026-lk21.jpg",
+      "rating": 9.1,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Yunchu's Vengeance",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/yunchus-vengeance-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-yunchus-vengeance-2026-lk21.jpg",
+      "rating": 9.1,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Seveso: The Dioxin Disaster",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/seveso-dioxin-disaster-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-seveso-dioxin-disaster-2026-lk21.jpg",
+      "rating": 7.2,
+      "genres": [
+        "Drama",
+        "Documentary"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "The Good Boss",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/good-boss-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-good-boss-2026-lk21.jpg",
+      "rating": 6.2,
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Bye Bye Friend",
+      "year": 2025,
+      "url": "https://tv.lk21online.de/bye-bye-friend-2025",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-bye-bye-friend-2025-lk21.jpg",
+      "rating": 10.0,
+      "genres": [
+        "Drama",
+        "Comedy"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
