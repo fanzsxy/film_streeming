@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "Liao Zhai",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/liao-zhai-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-liao-zhai-2026-lk21.jpg",
+      "rating": 8.9,
+      "genres": [
+        "Drama",
+        "Fantasy"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "The Thorn",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/thorn-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-thorn-2026-lk21.jpg",
+      "rating": 9.0,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Last Note",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/last-note-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-last-note-2026-lk21.jpg",
+      "rating": 8.8,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Shopaholic Louis",
+      "year": 2016,
+      "url": "https://tv.lk21online.de/shopaholic-louis-2016",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-shopaholic-louis-2016-lk21.jpg",
+      "rating": 7.9,
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Frisco King",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/frisco-king-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-frisco-king-2026-lk21.jpg",
+      "rating": 7.3,
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "The Perfect Match",
+      "year": 2017,
+      "url": "https://tv.lk21online.de/perfect-match-2017",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-perfect-match-2017-lk21.jpg",
+      "rating": 7.0,
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "I Do, I Do",
+      "year": 2012,
+      "url": "https://tv.lk21online.de/i-do-i-do-2012",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-i-do-i-do-2012-lk21.jpg",
+      "rating": 6.8,
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
