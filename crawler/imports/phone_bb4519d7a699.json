@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "Quiztopia",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/quiztopia-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-quiztopia-2026-lk21.jpg",
+      "rating": 5.1,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
