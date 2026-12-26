@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "Harry Potter",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/harry-potter-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-harry-potter-2026-lk21.jpg",
+      "rating": 8.5,
+      "genres": [
+        "Sci-Fi",
+        "Fantasy"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
