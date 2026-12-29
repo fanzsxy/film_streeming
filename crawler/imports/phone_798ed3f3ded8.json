@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "Iryu: Team Medical Dragon",
+      "year": 2006,
+      "url": "https://tv.lk21online.de/iryu-team-medical-dragon-2006",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-iryu-team-medical-dragon-2006-lk21.jpg",
+      "rating": 7.0,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "The Yakuza Boss's Beloved",
+      "year": 2025,
+      "url": "https://tv.lk21online.de/yakuza-bosss-beloved-2025",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-yakuza-bosss-beloved-2025-lk21.jpg",
+      "rating": 7.4,
+      "genres": [
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
