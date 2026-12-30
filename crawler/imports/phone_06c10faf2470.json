@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "Putri Kelas Atas",
+      "year": 2025,
+      "url": "https://tv.lk21online.de/putri-kelas-atas-2025",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-putri-kelas-atas-2025-lk21.jpg",
+      "rating": 4.7,
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "Style Wars",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/style-wars-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-style-wars-2026-lk21.jpg",
+      "rating": 10.0
+    }
+  ]
+}
