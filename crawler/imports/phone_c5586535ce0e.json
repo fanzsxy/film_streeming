@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "source": "FilmStream Android WebView",
+  "items": [
+    {
+      "title": "Sentencing",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/sentencing-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-sentencing-2026-lk21.jpg",
+      "rating": 9.7,
+      "genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "The Sound of Your Heart: Reboot",
+      "year": 2018,
+      "url": "https://tv.lk21online.de/sound-your-heart-reboot-2018",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-sound-your-heart-reboot-2018-lk21.jpg",
+      "rating": 6.4,
+      "genres": [
+        "Comedy",
+        "Family"
+      ],
+      "genre_data_source": "lk21_source"
+    },
+    {
+      "title": "High Korea: Under the Influence",
+      "year": 2026,
+      "url": "https://tv.lk21online.de/high-korea-under-influence-2026",
+      "type": "series",
+      "poster_url": "https://poster.assetsy.de/wp-content/uploads/2026/12/film-high-korea-under-influence-2026-lk21.jpg",
+      "rating": 7.0,
+      "genres": [
+        "Documentary",
+        "Crime"
+      ],
+      "genre_data_source": "lk21_source"
+    }
+  ]
+}
